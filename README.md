@@ -46,57 +46,15 @@ locals {
 }
 ```
 
-3. Make a s3 bucket for filestore and write the bucket name for it to `control-plane-config.yaml` and `variables.tf`
-```
-apiVersion: "pipecd.dev/v1beta1"
-kind: ControlPlane
-spec:
-    datastore:
-    type: MYSQL
-    config:
-        url: root:test@tcp(pipecd-mysql:3306)
-        database: quickstart
-    filestore:
-    type: S3
-    config: # edit here
-        bucket: <your bucket name used for filestore> 
-        region: ap-northeast-1
-    projects:
-    - id: quickstart
-        staticAdmin:
-        username: hello-pipecd
-        passwordHash: "$2a$10$ye96mUqUqTnjUqgwQJbJzel/LJibRhUnmzyypACkvrTSnQpVFZ7qK" # bcrypt value of "hello-pipecd"
-```
-```
-//export
-locals {
-  s3 = { # These must be unique in the world.
-    filestore_bucket = "${local.project}-filestore" # edit here
-  }
-}
-```
-4. Write config of RDS for datastore to `control-plane-config.yaml`
-Note: Do not edit hostname (pipecd-mysql) because it will be edited autimaticaly by terraform.
-```
-apiVersion: "pipecd.dev/v1beta1"
-kind: ControlPlane
-spec:
-    datastore:
-    type: MYSQL
-    config: # edit here
-        url: root:test@tcp(pipecd-mysql:3306)
-        database: quickstart
-    filestore:
-    type: S3
-    config: 
-        bucket: example-pipecd-control-plane-filestore 
-        region: ap-northeast-1
-    projects:
-    - id: quickstart
-        staticAdmin:
-        username: hello-pipecd
-        passwordHash: "$2a$10$ye96mUqUqTnjUqgwQJbJzel/LJibRhUnmzyypACkvrTSnQpVFZ7qK" # bcrypt value of "hello-pipecd"
-```
+
+3. Create an S3 bucket for the filestore. Set both of these fields to the bucket name:
+
+   - `local.s3.filestore_bucket` in [variables.tf](variables.tf)
+   - `spec.filestore.config.bucket` in a local copy of [config/control-plane-config.yaml](config/control-plane-config.yaml)
+
+4. Configure the RDS connection under `spec.datastore.config` in the same copy.
+   Keep `pipecd-mysql` as the hostname in `url`. The [server](ecs/ecs.tf) and
+   [ops](ecs/ops.tf) tasks replace it with the RDS address at startup.
 
 5. Put encryption key and config file in secretsmanager and write the path to `variables.tf`
 ```
